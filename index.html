@@ -1,1 +1,1497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Club Rosa Café Cuautitlán</title>
+
+  <!-- PWA & Mobile App Meta Tags -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#E85A88">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Club Rosa Café">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- EmailJS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+  <!-- QR Library & QR Scanner -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    :root {
+      --rosa-primary: #E85A88;
+      --rosa-dark: #C93B6A;
+      --rosa-light: #FFF0F5;
+      --rosa-card: #FFFFFF;
+      --rosa-accent: #F48FB1;
+      --choco: #3D2322;
+      --choco-light: #6A4B4A;
+      --gold: #D4AF37;
+      --border: #F7D6E0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Poppins', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #FFF5F7;
+      color: var(--choco);
+      min-height: 100dvh;
+      padding: 0;
+    }
+
+    .club-container {
+      width: 100%;
+      min-height: 100dvh;
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* En pantallas grandes (PC/Tablet horizontal) luce centrada como Web App */
+    @media (min-width: 768px) {
+      body { padding: 24px 16px; }
+      .club-container {
+        max-width: 780px;
+        min-height: auto;
+        margin: 0 auto;
+        border-radius: 28px;
+        box-shadow: 0 15px 40px rgba(232, 90, 136, 0.14);
+        border: 2px solid var(--border);
+        overflow: hidden;
+      }
+    }
+
+    .brand-hero {
+      background: linear-gradient(135deg, #FF9EAA 0%, #E85A88 60%, #C93B6A 100%);
+      color: #fff;
+      text-align: center;
+      padding: calc(env(safe-area-inset-top, 14px) + 22px) 16px 22px;
+      position: relative;
+    }
+    .menu-back-link {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 10px) + 12px);
+      right: 14px;
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 20px;
+      backdrop-filter: blur(4px);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .brand-hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      margin-bottom: 4px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    }
+    .brand-hero p { font-size: 0.88rem; opacity: 0.95; font-style: italic; }
+
+    /* Banner inteligente de instalación PWA */
+    .pwa-install-banner {
+      display: none;
+      background: #FFF0F5;
+      border-bottom: 1.5px solid var(--border);
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pwa-install-text {
+      font-size: 0.8rem;
+      color: var(--choco);
+      line-height: 1.35;
+    }
+    .pwa-install-text strong { color: var(--rosa-primary); }
+    .btn-install-pwa {
+      background: var(--rosa-primary);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .btn-close-pwa {
+      background: none;
+      border: none;
+      color: #999;
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      background: var(--rosa-light);
+      border-bottom: 2px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 14px 8px;
+      border: none;
+      background: transparent;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--choco-light);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.25s ease;
+    }
+    .tab-btn.active {
+      background: #fff;
+      color: var(--rosa-primary);
+      border-bottom: 3px solid var(--rosa-primary);
+    }
+
+    .view-content {
+      padding: 22px 18px calc(env(safe-area-inset-bottom, 16px) + 24px);
+      display: none;
+      flex: 1;
+    }
+    .view-content.active { display: block; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--choco);
+      margin-bottom: 6px;
+    }
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-wrapper i.prefix-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--rosa-primary);
+      font-size: 1rem;
+    }
+    .input-wrapper input {
+      width: 100%;
+      padding: 13px 14px 13px 42px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 16px; /* Evita zoom automático en iOS */
+      color: var(--choco);
+      outline: none;
+      background: #FAFAFA;
+      transition: border 0.2s ease;
+    }
+    .input-wrapper input:focus {
+      border-color: var(--rosa-primary);
+      background: #FFF;
+      box-shadow: 0 0 0 3px rgba(232, 90, 136, 0.12);
+    }
+    .input-wrapper .toggle-pwd {
+      position: absolute;
+      right: 14px;
+      background: none;
+      border: none;
+      color: #888;
+      cursor: pointer;
+      padding: 6px;
+    }
+
+    .forgot-link {
+      display: block;
+      text-align: right;
+      font-size: 0.82rem;
+      color: var(--rosa-primary);
+      text-decoration: none;
+      margin-top: -8px;
+      margin-bottom: 16px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .forgot-link:hover { text-decoration: underline; }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, var(--rosa-primary), var(--rosa-dark));
+      color: white;
+      border: none;
+      padding: 14px;
+      border-radius: 14px;
+      font-weight: 600;
+      font-size: 0.98rem;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(232, 90, 136, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .user-welcome-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 15px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+      gap: 10px;
+    }
+    .logout-btn {
+      background: #FFF0F5;
+      color: var(--rosa-primary);
+      border: 1px solid var(--rosa-accent);
+      padding: 7px 14px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .progress-card {
+      background: linear-gradient(135deg, #FFF9FA 0%, #FFEBF2 100%);
+      border: 2px dashed var(--rosa-primary);
+      border-radius: 20px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    .progress-bar-bg {
+      background: #EAEAEA;
+      height: 18px;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 12px 0 8px;
+    }
+    .progress-bar-fill {
+      background: linear-gradient(90deg, #FF9EAA, var(--rosa-primary));
+      height: 100%;
+      width: 0%;
+      border-radius: 10px;
+      transition: width 0.6s ease;
+    }
+
+    .coupon-box {
+      background: #FFF;
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+      box-shadow: 0 4px 15px rgba(212, 175, 55, 0.15);
+    }
+    .coupon-badge {
+      background: #FFF8E7;
+      color: #9A7B1C;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: inline-block;
+      margin-bottom: 4px;
+    }
+
+    .custom-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.85rem;
+    }
+    .custom-table th {
+      background: var(--rosa-light);
+      color: var(--choco);
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--border);
+    }
+    .custom-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #F0F0F0;
+    }
+    .badge {
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-pend { background: #FFF4E5; color: #D97706; }
+    .badge-aprob { background: #E8F8F0; color: #16A34A; }
+    .badge-rech { background: #FEE2E2; color: #DC2626; }
+
+    .admin-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: #FAF8F9;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+    .stat-number {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--rosa-primary);
+    }
+
+    .scanner-box {
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+      padding: 15px;
+      text-align: center;
+      margin-bottom: 20px;
+      background: #FAFAFA;
+    }
+    #qr-reader {
+      max-width: 320px;
+      margin: 0 auto;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .verify-input-group {
+      display: flex;
+      gap: 8px;
+      max-width: 440px;
+      margin: 10px auto 14px;
+      flex-wrap: wrap;
+    }
+    .verify-input-group input {
+      flex: 1 1 200px;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      text-transform: uppercase;
+      font-size: 16px;
+      outline: none;
+    }
+    .verify-input-group button {
+      flex: 1 1 120px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+    }
+
+    .btn-action-small {
+      padding: 7px 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      font-weight: 600;
+      margin-right: 4px;
+      margin-bottom: 4px;
+    }
+    .btn-approve { background: #DCFCE7; color: #166534; }
+    .btn-reject { background: #FEE2E2; color: #991B1B; }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 9999;
+    }
+    .modal-card {
+      background: #fff;
+      border-radius: 24px;
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .close-modal {
+      position: absolute;
+      top: 15px; right: 18px;
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: #888;
+    }
+    #qrcode-display {
+      display: flex;
+      justify-content: center;
+      margin: 18px 0;
+    }
+    #qrcode-display img {
+      border: 6px solid #FFF;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .role-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: #FFE4EC;
+      color: var(--rosa-primary);
+      margin-top: 3px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="club-container">
+  <div class="brand-hero">
+    <!-- Cambia el href por la URL real de tu Google Sites -->
+    <a href="https://sites.google.com" target="_blank" class="menu-back-link">
+      <i class="fa-solid fa-book-open"></i> Menú
+    </a>
+    <h1><i class="fa-solid fa-mug-hot"></i> Rosa Café</h1>
+    <p>“El amor puede esperar, el café no.” &bull; Club de Fidelidad Cuautitlán</p>
+  </div>
+
+  <!-- Banner de Instalación PWA (Android + iOS) -->
+  <div class="pwa-install-banner" id="pwa-install-banner">
+    <div class="pwa-install-text" id="pwa-install-text">
+      <strong><i class="fa-solid fa-mobile-screen-button"></i> Instala la App Rosa Café</strong><br>
+      Accede rápido a tus puntos y cupones desde tu pantalla de inicio.
+    </div>
+    <button class="btn-install-pwa" id="btn-install-pwa" style="display: none;">Instalar</button>
+    <button class="btn-close-pwa" onclick="dismissPwaBanner()">&times;</button>
+  </div>
+
+  <div class="nav-tabs" id="navTabs">
+    <button class="tab-btn active" onclick="switchTab('tab-login')"><i class="fa-solid fa-arrow-right-to-bracket"></i> Entrar</button>
+    <button class="tab-btn" onclick="switchTab('tab-register')"><i class="fa-solid fa-user-plus"></i> Registro</button>
+    <button class="tab-btn" onclick="switchTab('tab-admin')"><i class="fa-solid fa-shield-halved"></i> Caja / Admin</button>
+  </div>
+
+  <!-- 1. LOGIN CLIENTES -->
+  <div id="tab-login" class="view-content active">
+    <div style="max-width: 420px; margin: 0 auto; text-align: center;">
+      <h2 style="font-family: 'Playfair Display'; margin-bottom: 6px; color: var(--rosa-primary);">¡Hola de nuevo!</h2>
+      <p style="font-size: 0.88rem; color: #666; margin-bottom: 18px;">Ingresa para ver tus tickets acumulados y cupones</p>
+      
+      <form id="form-login" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label style="text-align: left;">Teléfono (10 dígitos) o Correo</label>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-user prefix-icon"></i>
+            <input type="text" id="login-identifier" required placeholder="5512345678 o tu@correo.com">
+          </div>
+        </div>
+        <div class="form-group">
+          <label style="text-align: left;">Contraseña</label>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-lock prefix-icon"></i>
+            <input type="password" id="login-password" required placeholder="Tu contraseña">
+            <button type="button" class="toggle-pwd" onclick="togglePwd('login-password')"><i class="fa-regular fa-eye"></i></button>
+          </div>
+        </div>
+        <span class="forgot-link" onclick="openForgotModal()">¿Olvidaste tu contraseña?</span>
+        <button type="submit" class="btn-primary" id="btn-login-submit">
+          <i class="fa-solid fa-heart"></i> Iniciar Sesión
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. REGISTRO CLIENTES -->
+  <div id="tab-register" class="view-content">
+    <div style="max-width: 450px; margin: 0 auto;">
+      <h2 style="font-family: 'Playfair Display'; text-align: center; color: var(--rosa-primary); margin-bottom: 6px;">Crea tu Perfil Rosa</h2>
+      <p style="text-align: center; font-size: 0.88rem; color: #666; margin-bottom: 18px;">Acumula $1,500 en compras y recibe $150 MXN de regalo</p>
+
+      <form id="form-register" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Nombre y Apellido *</label>
+          <div class="input-wrapper">
+            <i class="fa-regular fa-id-card prefix-icon"></i>
+            <input type="text" id="reg-name" required placeholder="Ej. Camila Pérez">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Teléfono Celular (10 dígitos) *</label>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-phone prefix-icon"></i>
+            <input type="tel" id="reg-phone" pattern="[0-9]{10}" inputmode="numeric" required placeholder="5512345678">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Correo Electrónico * (Para recuperar tu contraseña)</label>
+          <div class="input-wrapper">
+            <i class="fa-regular fa-envelope prefix-icon"></i>
+            <input type="email" id="reg-email" required placeholder="cliente@ejemplo.com">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Cumpleaños (Día y Mes) *</label>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-cake-candles prefix-icon"></i>
+            <input type="text" id="reg-bday" placeholder="Ej. 24 de Abril" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Crea tu Contraseña *</label>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-lock prefix-icon"></i>
+            <input type="password" id="reg-password" minlength="4" required placeholder="Mínimo 4 caracteres">
+            <button type="button" class="toggle-pwd" onclick="togglePwd('reg-password')"><i class="fa-regular fa-eye"></i></button>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary" id="btn-reg-submit">
+          <i class="fa-solid fa-sparkles"></i> Registrar Perfil
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. DASHBOARD CLIENTE -->
+  <div id="tab-client-dashboard" class="view-content">
+    <div class="user-welcome-bar">
+      <div>
+        <h3 style="color: var(--rosa-primary);" id="client-name-display">¡Hola!</h3>
+        <span style="font-size: 0.8rem; color: #777;" id="client-phone-display"></span>
+      </div>
+      <button class="logout-btn" onclick="logoutClient()"><i class="fa-solid fa-right-from-bracket"></i> Salir</button>
+    </div>
+
+    <div class="progress-card">
+      <div style="font-size: 0.85rem; font-weight: 600; color: var(--choco);">TU AVANCE DE RECOMPENSA</div>
+      <div style="font-size: 2rem; font-weight: 700; color: var(--rosa-primary); margin: 4px 0;" id="client-spent-display">$0.00 <span style="font-size: 0.92rem; color: #888;">/ $1,500 MXN</span></div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="client-progress-fill"></div>
+      </div>
+      <p style="font-size: 0.85rem; color: #666;" id="client-target-hint">Te faltan $1,500.00 para tu cupón de $150 MXN</p>
+    </div>
+
+    <h4 style="margin-bottom: 10px; color: var(--choco);"><i class="fa-solid fa-ticket"></i> Tus Cupones Disponibles</h4>
+    <div id="client-coupons-list"></div>
+
+    <div style="background: #FAFAFA; border: 1.5px solid var(--border); border-radius: 18px; padding: 18px; margin-top: 22px;">
+      <h4 style="color: var(--rosa-primary); margin-bottom: 12px;"><i class="fa-solid fa-receipt"></i> Registrar Nuevo Ticket de Compra</h4>
+      <form id="form-add-ticket" onsubmit="handleAddTicket(event)">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 12px;">
+          <div>
+            <label style="font-size: 0.8rem; font-weight: 600;">Folio / No. Ticket *</label>
+            <input type="text" id="ticket-folio" required placeholder="Ej. #0452" style="width: 100%; padding: 10px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 16px;">
+          </div>
+          <div>
+            <label style="font-size: 0.8rem; font-weight: 600;">Monto ($ MXN) *</label>
+            <input type="number" id="ticket-amount" step="0.50" min="1" inputmode="decimal" required placeholder="Ej. 185" style="width: 100%; padding: 10px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 16px;">
+          </div>
+          <div>
+            <label style="font-size: 0.8rem; font-weight: 600;">Fecha de Compra *</label>
+            <input type="date" id="ticket-date" required style="width: 100%; padding: 10px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 16px;">
+          </div>
+        </div>
+        <button type="submit" class="btn-primary" style="padding: 12px;">Enviar Ticket para Validación</button>
+      </form>
+    </div>
+
+    <h4 style="margin: 22px 0 8px; color: var(--choco);"><i class="fa-solid fa-clock-rotate-left"></i> Historial de Tickets</h4>
+    <div style="overflow-x: auto;">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Folio</th>
+            <th>Fecha</th>
+            <th>Monto</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="client-tickets-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. ADMINISTRACIÓN -->
+  <div id="tab-admin" class="view-content">
+    <div id="admin-login-box" style="max-width: 400px; margin: 0 auto; text-align: center;">
+      <i class="fa-solid fa-lock" style="font-size: 2.2rem; color: var(--rosa-primary); margin-bottom: 10px;"></i>
+      <h3 style="margin-bottom: 14px;">Acceso a Gerencia y Caja</h3>
+      <form id="form-admin-login" onsubmit="handleAdminLogin(event)">
+        <div class="form-group">
+          <label style="text-align: left;">Usuario o Correo</label>
+          <input type="text" id="admin-user" required autocomplete="off" style="width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 16px;">
+        </div>
+        <div class="form-group">
+          <label style="text-align: left;">Contraseña</label>
+          <input type="password" id="admin-pass" required autocomplete="off" style="width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 16px;">
+        </div>
+        <button type="submit" class="btn-primary">Entrar al Panel</button>
+      </form>
+    </div>
+
+    <div id="admin-panel-box" style="display: none;">
+      <div class="user-welcome-bar">
+        <div>
+          <h3 style="color: var(--rosa-primary);"><i class="fa-solid fa-crown"></i> <span id="admin-title-display">Panel de Administración</span></h3>
+          <span class="role-badge" id="admin-role-badge">Admin Principal</span>
+          <div style="font-size: 0.8rem; color: #16A34A; margin-top: 4px;"><i class="fa-solid fa-wifi"></i> Conectado con Supabase</div>
+        </div>
+        <button class="logout-btn" onclick="logoutAdmin()">Cerrar Sesión</button>
+      </div>
+
+      <div class="admin-stats">
+        <div class="stat-card" id="card-stat-clients">
+          <div style="font-size: 0.78rem; color: #666;">Clientes Registrados</div>
+          <div class="stat-number" id="stat-total-clients">0</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-size: 0.78rem; color: #666;">Tickets por Validar</div>
+          <div class="stat-number" id="stat-pending-tickets" style="color: #D97706;">0</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-size: 0.78rem; color: #666;">Cupones $150 Emitidos</div>
+          <div class="stat-number" id="stat-total-coupons" style="color: var(--gold);">0</div>
+        </div>
+      </div>
+
+      <div class="scanner-box">
+        <h4 style="color: var(--rosa-primary); margin-bottom: 6px;"><i class="fa-solid fa-qrcode"></i> Validar Cupón de $150 en Caja</h4>
+        
+        <div class="verify-input-group">
+          <input type="text" id="manual-coupon-input" placeholder="Código (ej. ROSA150-XXXX)" autocomplete="off">
+          <button class="btn-primary" type="button" onclick="verifyCouponManual()"><i class="fa-solid fa-magnifying-glass"></i> Verificar</button>
+        </div>
+
+        <button id="btn-toggle-camera" class="logout-btn" style="border-radius: 10px; padding: 10px 18px; margin-top: 4px;" onclick="toggleQrCamera()">
+          <i class="fa-solid fa-camera"></i> Iniciar Cámara para Escanear
+        </button>
+        <div id="qr-reader" style="margin-top: 15px; display: none;"></div>
+        <div id="qr-validation-result" style="margin-top: 12px;"></div>
+      </div>
+
+      <h4 style="color: var(--choco); margin: 18px 0 8px;"><i class="fa-solid fa-hourglass-half"></i> Tickets Pendientes por Validar</h4>
+      <div style="overflow-x: auto; margin-bottom: 22px;">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Teléfono</th>
+              <th>Folio</th>
+              <th>Fecha</th>
+              <th>Monto</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="admin-pending-tickets-tbody"></tbody>
+        </table>
+      </div>
+
+      <div id="section-audit-log" style="display: none; margin-bottom: 25px;">
+        <h4 style="color: var(--choco); margin-bottom: 8px;"><i class="fa-solid fa-clipboard-check"></i> Auditoría: ¿Quién validó qué ticket?</h4>
+        <div style="overflow-x: auto;">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Folio</th>
+                <th>Cliente</th>
+                <th>Monto</th>
+                <th>Estado</th>
+                <th>Validado Por</th>
+              </tr>
+            </thead>
+            <tbody id="admin-audit-tickets-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="section-admin-clients" style="display: block;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <h4 style="color: var(--choco);"><i class="fa-solid fa-users"></i> Directorio de Clientes</h4>
+          <button class="btn-action-small" style="background: #E8F5E9; color: #2E7D32;" onclick="exportClientsCSV()"><i class="fa-solid fa-file-excel"></i> Descargar CSV</button>
+        </div>
+        <div style="overflow-x: auto;">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Teléfono</th>
+                <th>Cumpleaños</th>
+                <th>Total Compras</th>
+                <th>Contactar</th>
+              </tr>
+            </thead>
+            <tbody id="admin-clients-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal Olvidé mi Contraseña -->
+<div class="modal-overlay" id="forgot-modal">
+  <div class="modal-card">
+    <button class="close-modal" onclick="closeForgotModal()">&times;</button>
+    <i class="fa-solid fa-key" style="font-size: 2.2rem; color: var(--rosa-primary); margin-bottom: 8px;"></i>
+    <h3 style="font-family: 'Playfair Display'; color: var(--rosa-primary);">Recuperar Contraseña</h3>
+    <p style="font-size: 0.84rem; color: #666; margin: 6px 0 16px;">Ingresa tu correo electrónico registrado. Te enviaremos tu contraseña de acceso en automático.</p>
+    
+    <div class="form-group" style="text-align: left;">
+      <label>Correo Electrónico Registrado</label>
+      <div class="input-wrapper">
+        <i class="fa-solid fa-envelope prefix-icon"></i>
+        <input type="email" id="forgot-input" placeholder="ejemplo@correo.com" style="padding-left: 42px;">
+      </div>
+    </div>
+    <button class="btn-primary" id="btn-forgot-send" onclick="handleRecoverPassword()">
+      <i class="fa-solid fa-paper-plane"></i> Enviar mi Contraseña por Correo
+    </button>
+    <div id="forgot-result-msg" style="margin-top: 14px; font-size: 0.88rem; display: none;"></div>
+  </div>
+</div>
+
+<!-- Modal QR Cliente -->
+<div class="modal-overlay" id="qr-modal">
+  <div class="modal-card">
+    <button class="close-modal" onclick="closeQrModal()">&times;</button>
+    <h3 style="font-family: 'Playfair Display'; color: var(--rosa-primary);">Cupón Rosa Café $150 MXN</h3>
+    <p style="font-size: 0.85rem; color: #666; margin-top: 4px;">Muestra este código con el personal al pagar</p>
+    <div id="qrcode-display"></div>
+    <div style="font-size: 1.1rem; font-weight: 700; letter-spacing: 1px; color: var(--choco); margin-bottom: 12px;" id="modal-coupon-code"></div>
+    <button class="btn-primary" style="padding: 10px;" onclick="copyModalCode()"><i class="fa-regular fa-copy"></i> Copiar Código</button>
+  </div>
+</div>
+
+<script>
+  // REGISTRO DE SERVICE WORKER PARA PWA
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch((err) => console.warn('SW error:', err));
+    });
+  }
+
+  // LÓGICA DE INSTALACIÓN PWA (ANDROID E iOS)
+  let deferredPrompt = null;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isIos = /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!isStandalone && !sessionStorage.getItem('pwa_banner_dismissed')) {
+      const banner = document.getElementById('pwa-install-banner');
+      const installBtn = document.getElementById('btn-install-pwa');
+      banner.style.display = 'flex';
+      installBtn.style.display = 'inline-block';
+
+      installBtn.onclick = async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') banner.style.display = 'none';
+        deferredPrompt = null;
+      };
+    }
+  });
+
+  if (isIos && !isStandalone && !sessionStorage.getItem('pwa_banner_dismissed')) {
+    window.addEventListener('DOMContentLoaded', () => {
+      const banner = document.getElementById('pwa-install-banner');
+      const text = document.getElementById('pwa-install-text');
+      text.innerHTML = `<strong><i class="fa-solid fa-mobile-screen-button"></i> Instala la App en tu iPhone</strong><br>Toca <i class="fa-solid fa-arrow-up-from-bracket"></i> <strong>Compartir</strong> abajo y selecciona <strong>"Agregar a inicio"</strong>.`;
+      banner.style.display = 'flex';
+    });
+  }
+
+  function dismissPwaBanner() {
+    document.getElementById('pwa-install-banner').style.display = 'none';
+    sessionStorage.setItem('pwa_banner_dismissed', '1');
+  }
+
+  // CREDENCIALES SUPABASE
+  const SUPABASE_URL = 'https://vvdpwsevuoanboqkyfjz.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_RfBNqLdbkvEzLo9N36x6LA_zBgcP2rn';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // CREDENCIALES EMAILJS
+  const EMAILJS_PUBLIC_KEY = 'qmA-TojPGwEaxZ8dJ';
+  const EMAILJS_SERVICE_ID = 'default_service';
+  const EMAILJS_TEMPLATE_ID = 'template_t6lmvhk';
+
+  if (typeof emailjs !== 'undefined') {
+    emailjs.init(EMAILJS_PUBLIC_KEY);
+  }
+
+  // LISTA DE PERFILES ADMINISTRATIVOS
+  const STAFF_USERS = [
+    {
+      user: 'RosaCaféAdministración@2026',
+      pass: 'RosaCaFe@2026#',
+      name: 'Administrador Principal',
+      role: 'superadmin'
+    },
+    {
+      user: 'anastaradlaone@gmail.com',
+      pass: 'AnayeliRosaCaFe@2026',
+      name: 'Anayeli Adolfo Leyva',
+      phone: '5560521562',
+      role: 'staff'
+    }
+  ];
+
+  let currentClient = null;
+  let currentStaff = null;
+  let qrScannerInstance = null;
+
+  window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('ticket-date').value = new Date().toISOString().split('T')[0];
+
+    const savedClientId = localStorage.getItem('rosacafe_active_client_id');
+    const savedStaff = localStorage.getItem('rosacafe_active_staff');
+
+    if (savedClientId) {
+      loadClientSession(savedClientId);
+    } else if (savedStaff) {
+      try {
+        const parsedStaff = JSON.parse(savedStaff);
+        const validStaff = STAFF_USERS.find(s => s.user === parsedStaff.user && s.pass === parsedStaff.pass);
+        if (validStaff) {
+          switchTab('tab-admin');
+          activateAdminSession(validStaff);
+        }
+      } catch (e) {
+        localStorage.removeItem('rosacafe_active_staff');
+      }
+    }
+
+    sb.channel('realtime_channel')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, () => {
+        if (currentClient) refreshClientData();
+        if (document.getElementById('admin-panel-box').style.display === 'block') loadAdminData();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'clientes' }, () => {
+        if (document.getElementById('admin-panel-box').style.display === 'block') loadAdminData();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cupones' }, () => {
+        if (currentClient) refreshClientData();
+        if (document.getElementById('admin-panel-box').style.display === 'block') loadAdminData();
+      })
+      .subscribe();
+  });
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.view-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+
+    const index = tabId === 'tab-login' ? 0 : tabId === 'tab-register' ? 1 : 2;
+    if (document.querySelectorAll('.tab-btn')[index]) {
+      document.querySelectorAll('.tab-btn')[index].classList.add('active');
+    }
+  }
+
+  function togglePwd(id) {
+    const input = document.getElementById(id);
+    input.type = input.type === 'password' ? 'text' : 'password';
+  }
+
+  // RECUPERACIÓN DE CONTRASEÑA
+  function openForgotModal() {
+    document.getElementById('forgot-modal').style.display = 'flex';
+    document.getElementById('forgot-result-msg').style.display = 'none';
+    document.getElementById('forgot-input').value = '';
+  }
+
+  function closeForgotModal() {
+    document.getElementById('forgot-modal').style.display = 'none';
+  }
+
+  async function handleRecoverPassword() {
+    const queryVal = document.getElementById('forgot-input').value.trim();
+    const btn = document.getElementById('btn-forgot-send');
+    const msgBox = document.getElementById('forgot-result-msg');
+
+    if (!queryVal) {
+      alert('Por favor ingresa tu correo.');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando correo...';
+
+    const { data: clients, error } = await sb
+      .from('clientes')
+      .select('nombre, correo, password')
+      .ilike('correo', queryVal);
+
+    if (error || !clients || clients.length === 0) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Enviar mi Contraseña por Correo';
+      msgBox.style.display = 'block';
+      msgBox.style.color = '#B45309';
+      msgBox.innerHTML = `
+        <div style="background: #FEF3C7; border: 1px solid #FDE68A; padding: 12px; border-radius: 10px;">
+          No encontramos ninguna cuenta con el correo: <strong>${queryVal}</strong>. Asegúrate de haberlo escrito correctamente o regístrate en la pestaña "Registro".
+        </div>
+      `;
+      return;
+    }
+
+    const client = clients[0];
+
+    try {
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        to_name: client.nombre,
+        to_email: client.correo,
+        email: client.correo,
+        password: client.password
+      });
+
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Enviar mi Contraseña por Correo';
+      msgBox.style.display = 'block';
+      msgBox.style.color = '#16A34A';
+      msgBox.innerHTML = `
+        <div style="background: #F0FDF4; border: 1.5px solid #BBF7D0; padding: 14px; border-radius: 12px;">
+          <i class="fa-solid fa-circle-check" style="font-size: 1.2rem; color: #16A34A;"></i><br>
+          <strong>¡Contraseña enviada con éxito!</strong><br>
+          Hemos enviado tu contraseña a <strong>${client.correo}</strong>. Revisa tu bandeja de entrada o tu carpeta de no deseados (spam).
+        </div>
+      `;
+    } catch (err) {
+      console.error('Error EmailJS:', err);
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Enviar mi Contraseña por Correo';
+      msgBox.style.display = 'block';
+      msgBox.style.color = '#DC2626';
+      msgBox.innerHTML = `
+        <div style="background: #FEE2E2; border: 1px solid #FECACA; padding: 12px; border-radius: 10px;">
+          ✕ Ocurrió un error temporal al mandar el correo (${err?.text || 'revisa tu servicio EmailJS'}). Por favor intenta de nuevo o solicita ayuda en caja.
+        </div>
+      `;
+    }
+  }
+
+  // REGISTRO CLIENTES
+  async function handleRegister(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-reg-submit');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Registrando...';
+
+    const nombre = document.getElementById('reg-name').value.trim();
+    const telefono = document.getElementById('reg-phone').value.trim();
+    const correo = document.getElementById('reg-email').value.trim() || null;
+    const cumpleanos = document.getElementById('reg-bday').value.trim();
+    const password = document.getElementById('reg-password').value;
+
+    const { data, error } = await sb
+      .from('clientes')
+      .insert([{ nombre, telefono, correo, cumpleanos, password }])
+      .select()
+      .single();
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-sparkles"></i> Registrar Perfil';
+
+    if (error) {
+      if (error.code === '23505') {
+        alert('Este número ya está registrado en Rosa Café.');
+      } else {
+        alert('Error al registrar: ' + error.message);
+      }
+      return;
+    }
+
+    alert('¡Perfil creado exitosamente! Bienvenido a Rosa Café.');
+    setClientSession(data);
+  }
+
+  // LOGIN CLIENTE
+  async function handleLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-login-submit');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verificando...';
+
+    const identifier = document.getElementById('login-identifier').value.trim();
+    const password = document.getElementById('login-password').value;
+
+    const { data: clients, error } = await sb
+      .from('clientes')
+      .select('*')
+      .or(`telefono.eq.${identifier},correo.eq.${identifier}`);
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-heart"></i> Iniciar Sesión';
+
+    if (error || !clients || clients.length === 0) {
+      alert('No existe una cuenta con ese teléfono o correo.');
+      return;
+    }
+
+    const client = clients[0];
+    if (client.password !== password) {
+      alert('Contraseña incorrecta.');
+      return;
+    }
+
+    setClientSession(client);
+  }
+
+  function setClientSession(client) {
+    currentClient = client;
+    localStorage.setItem('rosacafe_active_client_id', client.id);
+    displayClientDashboard();
+  }
+
+  async function loadClientSession(id) {
+    const { data } = await sb.from('clientes').select('*').eq('id', id).single();
+    if (data) {
+      currentClient = data;
+      displayClientDashboard();
+    } else {
+      localStorage.removeItem('rosacafe_active_client_id');
+    }
+  }
+
+  function logoutClient() {
+    currentClient = null;
+    localStorage.removeItem('rosacafe_active_client_id');
+    document.getElementById('navTabs').style.display = 'flex';
+    switchTab('tab-login');
+  }
+
+  async function displayClientDashboard() {
+    document.getElementById('navTabs').style.display = 'none';
+    document.querySelectorAll('.view-content').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-client-dashboard').classList.add('active');
+
+    document.getElementById('client-name-display').innerText = `¡Hola, ${currentClient.nombre}! 🌸`;
+    document.getElementById('client-phone-display').innerText = `Tel: ${currentClient.telefono} | Cumple: ${currentClient.cumpleanos}`;
+
+    await refreshClientData();
+  }
+
+  async function refreshClientData() {
+    if (!currentClient) return;
+
+    const { data: tickets } = await sb
+      .from('tickets')
+      .select('*')
+      .eq('cliente_id', currentClient.id)
+      .order('created_at', { ascending: false });
+
+    let totalAprobado = 0;
+    const tbody = document.getElementById('client-tickets-tbody');
+    tbody.innerHTML = '';
+
+    (tickets || []).forEach(t => {
+      if (t.estado === 'aprobado') totalAprobado += parseFloat(t.monto);
+
+      let badgeClass = t.estado === 'aprobado' ? 'badge-aprob' : t.estado === 'rechazado' ? 'badge-rech' : 'badge-pend';
+      let badgeLabel = t.estado === 'aprobado' ? 'Aprobado ✓' : t.estado === 'rechazado' ? 'Rechazado ✕' : 'Pendiente ⏳';
+
+      tbody.innerHTML += `
+        <tr>
+          <td><strong>${t.folio}</strong></td>
+          <td>${t.fecha}</td>
+          <td>$${parseFloat(t.monto).toFixed(2)}</td>
+          <td><span class="badge ${badgeClass}">${badgeLabel}</span></td>
+        </tr>
+      `;
+    });
+
+    if (!tickets || tickets.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: #888; padding: 14px;">Aún no has registrado tickets.</td></tr>`;
+    }
+
+    const { data: cupones } = await sb
+      .from('cupones')
+      .select('*')
+      .eq('cliente_id', currentClient.id)
+      .order('created_at', { ascending: false });
+
+    const cuponesCount = cupones ? cupones.length : 0;
+    const meta = 1500;
+    const montoEnCicloActual = totalAprobado - (cuponesCount * meta);
+    const montoValidoCiclo = Math.max(0, montoEnCicloActual);
+
+    const percent = Math.min(100, (montoValidoCiclo / meta) * 100);
+    document.getElementById('client-progress-fill').style.width = `${percent}%`;
+    document.getElementById('client-spent-display').innerHTML = `$${montoValidoCiclo.toFixed(2)} <span style="font-size: 0.92rem; color: #888;">/ $1,500 MXN</span>`;
+
+    const faltante = Math.max(0, meta - montoValidoCiclo);
+    document.getElementById('client-target-hint').innerText = faltante === 0 
+      ? '¡Felicidades! Has desbloqueado tu cupón de $150 MXN.' 
+      : `Te faltan $${faltante.toFixed(2)} para tu próximo cupón de $150 MXN`;
+
+    if (montoEnCicloActual >= meta) {
+      await autoGenerateCoupon();
+    }
+
+    renderCoupons(cupones || []);
+  }
+
+  async function autoGenerateCoupon() {
+    const code = 'ROSA150-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+    await sb.from('cupones').insert([{
+      cliente_id: currentClient.id,
+      codigo: code,
+      monto: 150,
+      estado: 'activo'
+    }]);
+
+    confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } });
+    await refreshClientData();
+  }
+
+  function renderCoupons(cupones) {
+    const cont = document.getElementById('client-coupons-list');
+    cont.innerHTML = '';
+
+    if (cupones.length === 0) {
+      cont.innerHTML = `<div style="text-align: center; color: #999; font-size: 0.85rem; padding: 10px;">Aún no tienes cupones. Al llegar a $1,500 en compras aprobadas aparecerá tu cupón de $150.</div>`;
+      return;
+    }
+
+    cupones.forEach(c => {
+      const isActivo = c.estado === 'activo';
+      cont.innerHTML += `
+        <div class="coupon-box" style="${!isActivo ? 'opacity: 0.55; border-color: #ddd;' : ''}">
+          <div>
+            <div class="coupon-badge">${isActivo ? '★ CUPÓN VÁLIDO' : 'CANJEADO'}</div>
+            <h4 style="color: var(--rosa-primary); font-size: 1.05rem;">Descuento de $150.00 MXN</h4>
+            <span style="font-size: 0.82rem; color: #555; font-weight: 600;">Código: ${c.codigo}</span>
+          </div>
+          <div>
+            ${isActivo ? `<button class="btn-primary" style="padding: 8px 14px; font-size: 0.82rem; width: auto;" onclick="openQrModal('${c.codigo}')"><i class="fa-solid fa-qrcode"></i> Ver QR</button>` : `<span style="font-size: 0.8rem; color: #888;">Utilizado</span>`}
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  async function handleAddTicket(e) {
+    e.preventDefault();
+    const folio = document.getElementById('ticket-folio').value.trim();
+    const monto = parseFloat(document.getElementById('ticket-amount').value);
+    const fecha = document.getElementById('ticket-date').value;
+
+    const { error } = await sb.from('tickets').insert([{
+      cliente_id: currentClient.id,
+      folio,
+      monto,
+      fecha,
+      estado: 'pendiente'
+    }]);
+
+    if (error) {
+      alert('Error al registrar ticket: ' + error.message);
+      return;
+    }
+
+    alert('Ticket enviado. Se reflejará en tu avance una vez autorizado en caja.');
+    document.getElementById('ticket-folio').value = '';
+    document.getElementById('ticket-amount').value = '';
+    refreshClientData();
+  }
+
+  // ADMINISTRACIÓN MULTI-ROL
+  function handleAdminLogin(e) {
+    e.preventDefault();
+    const u = document.getElementById('admin-user').value.trim();
+    const p = document.getElementById('admin-pass').value;
+
+    const matchedStaff = STAFF_USERS.find(s => s.user.toLowerCase() === u.toLowerCase() && s.pass === p);
+
+    if (matchedStaff) {
+      localStorage.setItem('rosacafe_active_staff', JSON.stringify(matchedStaff));
+      activateAdminSession(matchedStaff);
+    } else {
+      alert('Usuario o contraseña de administración incorrectos.');
+    }
+  }
+
+  function activateAdminSession(matchedStaff) {
+    currentStaff = matchedStaff;
+    document.getElementById('navTabs').style.display = 'none';
+    document.getElementById('admin-login-box').style.display = 'none';
+    document.getElementById('admin-panel-box').style.display = 'block';
+
+    const isSuperAdmin = currentStaff.role === 'superadmin';
+    document.getElementById('admin-title-display').innerText = isSuperAdmin ? 'Panel de Administración' : 'Panel de Validación en Caja';
+    document.getElementById('admin-role-badge').innerText = `${currentStaff.name} (${isSuperAdmin ? 'Gerencia' : 'Caja'})`;
+
+    document.getElementById('section-admin-clients').style.display = isSuperAdmin ? 'block' : 'none';
+    document.getElementById('card-stat-clients').style.display = isSuperAdmin ? 'block' : 'none';
+    document.getElementById('section-audit-log').style.display = isSuperAdmin ? 'block' : 'none';
+
+    loadAdminData();
+  }
+
+  function logoutAdmin() {
+    currentStaff = null;
+    localStorage.removeItem('rosacafe_active_staff');
+    document.getElementById('navTabs').style.display = 'flex';
+    document.getElementById('admin-login-box').style.display = 'block';
+    document.getElementById('admin-panel-box').style.display = 'none';
+    if (qrScannerInstance) {
+      qrScannerInstance.stop().catch(() => {});
+      document.getElementById('qr-reader').style.display = 'none';
+    }
+    switchTab('tab-login');
+  }
+
+  async function loadAdminData() {
+    const isSuperAdmin = currentStaff && currentStaff.role === 'superadmin';
+
+    const { data: tickets } = await sb.from('tickets').select('*, clientes(nombre, telefono)').order('created_at', { ascending: false });
+    const { data: cupones } = await sb.from('cupones').select('*');
+
+    const pendientes = (tickets || []).filter(t => t.estado === 'pendiente');
+    document.getElementById('stat-pending-tickets').innerText = pendientes.length;
+    document.getElementById('stat-total-coupons').innerText = cupones ? cupones.length : 0;
+
+    const pendingTbody = document.getElementById('admin-pending-tickets-tbody');
+    pendingTbody.innerHTML = '';
+    if (pendientes.length === 0) {
+      pendingTbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #888; padding: 14px;">No hay tickets pendientes por validar.</td></tr>`;
+    } else {
+      pendientes.forEach(t => {
+        pendingTbody.innerHTML += `
+          <tr>
+            <td><strong>${t.clientes?.nombre || 'Cliente'}</strong></td>
+            <td>${t.clientes?.telefono || '-'}</td>
+            <td>${t.folio}</td>
+            <td>${t.fecha}</td>
+            <td>$${parseFloat(t.monto).toFixed(2)}</td>
+            <td>
+              <button class="btn-action-small btn-approve" onclick="updateTicketStatus('${t.id}', 'aprobado')"><i class="fa-solid fa-check"></i> Aprobar</button>
+              <button class="btn-action-small btn-reject" onclick="updateTicketStatus('${t.id}', 'rechazado')"><i class="fa-solid fa-xmark"></i> Rechazar</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    if (isSuperAdmin) {
+      const { data: clientes } = await sb.from('clientes').select('*').order('created_at', { ascending: false });
+      document.getElementById('stat-total-clients').innerText = clientes ? clientes.length : 0;
+
+      const clientsTbody = document.getElementById('admin-clients-tbody');
+      clientsTbody.innerHTML = '';
+      (clientes || []).forEach(c => {
+        const clientTickets = (tickets || []).filter(t => t.cliente_id === c.id && t.estado === 'aprobado');
+        const totalGastado = clientTickets.reduce((acc, curr) => acc + parseFloat(curr.monto), 0);
+        const cleanPhone = c.telefono.replace(/\D/g, '');
+
+        clientsTbody.innerHTML += `
+          <tr>
+            <td><strong>${c.nombre}</strong></td>
+            <td>${c.telefono}</td>
+            <td>${c.cumpleanos || '-'}</td>
+            <td>$${totalGastado.toFixed(2)}</td>
+            <td>
+              <a href="https://wa.me/52${cleanPhone}" target="_blank" style="color: #25D366; font-size: 1.1rem; margin-right: 10px;"><i class="fa-brands fa-whatsapp"></i></a>
+              ${c.correo ? `<a href="mailto:${c.correo}" style="color: var(--rosa-primary); font-size: 1.1rem;"><i class="fa-regular fa-envelope"></i></a>` : ''}
+            </td>
+          </tr>
+        `;
+      });
+
+      const auditTbody = document.getElementById('admin-audit-tickets-tbody');
+      auditTbody.innerHTML = '';
+      const auditTickets = (tickets || []).filter(t => t.estado !== 'pendiente').slice(0, 20);
+      if (auditTickets.length === 0) {
+        auditTbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #888; padding: 10px;">Aún no hay tickets validados.</td></tr>`;
+      } else {
+        auditTickets.forEach(at => {
+          let badgeClass = at.estado === 'aprobado' ? 'badge-aprob' : 'badge-rech';
+          auditTbody.innerHTML += `
+            <tr>
+              <td><strong>${at.folio}</strong></td>
+              <td>${at.clientes?.nombre || '-'}</td>
+              <td>$${parseFloat(at.monto).toFixed(2)}</td>
+              <td><span class="badge ${badgeClass}">${at.estado}</span></td>
+              <td><i class="fa-solid fa-user-check"></i> ${at.validado_por || 'Personal de Caja'}</td>
+            </tr>
+          `;
+        });
+      }
+    }
+  }
+
+  async function updateTicketStatus(id, newStatus) {
+    const validatorName = currentStaff ? currentStaff.name : 'Personal de Caja';
+    await sb.from('tickets').update({
+      estado: newStatus,
+      validado_por: `${newStatus === 'aprobado' ? 'Aprobado' : 'Rechazado'} por: ${validatorName}`
+    }).eq('id', id);
+
+    loadAdminData();
+  }
+
+  // VALIDACIÓN DE CUPONES
+  async function verifyCouponCode(code) {
+    const resBox = document.getElementById('qr-validation-result');
+    resBox.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verificando cupón...';
+
+    const { data: cupon, error } = await sb
+      .from('cupones')
+      .select('*, clientes(nombre, telefono)')
+      .eq('codigo', code.trim().toUpperCase())
+      .single();
+
+    if (error || !cupon) {
+      resBox.innerHTML = `<div style="background: #FEE2E2; color: #991B1B; padding: 10px; border-radius: 10px;">✕ El código <strong>${code}</strong> NO pertenece a Rosa Café.</div>`;
+      return;
+    }
+
+    if (cupon.estado === 'canjeado') {
+      resBox.innerHTML = `
+        <div style="background: #FEF3C7; color: #92400E; padding: 10px; border-radius: 10px;">
+          ⚠️ <strong>ESTE CUPÓN YA FUE CANJEADO</strong><br>
+          Cliente: <strong>${cupon.clientes?.nombre}</strong> (${cupon.clientes?.telefono})<br>
+          Canjeado el: ${new Date(cupon.fecha_canje).toLocaleString()}<br>
+          Canjeado por: <strong>${cupon.validado_por || 'Caja'}</strong>
+        </div>
+      `;
+      return;
+    }
+
+    resBox.innerHTML = `
+      <div style="background: #DCFCE7; color: #166534; padding: 12px; border-radius: 12px; border: 1.5px solid #86EFAC;">
+        <h4 style="margin-bottom: 4px;">✓ ¡CUPÓN VÁLIDO!</h4>
+        Descuento: <strong>$150.00 MXN</strong><br>
+        Cliente: <strong>${cupon.clientes?.nombre}</strong> (${cupon.clientes?.telefono})<br><br>
+        <button class="btn-primary" style="background: #16A34A; padding: 8px;" onclick="redeemCoupon('${cupon.id}')">
+          <i class="fa-solid fa-check-double"></i> Marcar como Canjeado en Caja
+        </button>
+      </div>
+    `;
+  }
+
+  function verifyCouponManual() {
+    const val = document.getElementById('manual-coupon-input').value;
+    if (!val) return alert('Ingresa un código de cupón');
+    verifyCouponCode(val);
+  }
+
+  async function redeemCoupon(id) {
+    const validatorName = currentStaff ? currentStaff.name : 'Personal de Caja';
+    await sb.from('cupones').update({
+      estado: 'canjeado',
+      fecha_canje: new Date().toISOString(),
+      validado_por: validatorName
+    }).eq('id', id);
+
+    alert(`Cupón validado y canjeado por ${validatorName}.`);
+    document.getElementById('qr-validation-result').innerHTML = '';
+    document.getElementById('manual-coupon-input').value = '';
+    loadAdminData();
+  }
+
+  function toggleQrCamera() {
+    const container = document.getElementById('qr-reader');
+    const btn = document.getElementById('btn-toggle-camera');
+
+    if (container.style.display === 'none') {
+      container.style.display = 'block';
+      btn.innerHTML = '<i class="fa-solid fa-stop"></i> Detener Cámara';
+      
+      qrScannerInstance = new Html5Qrcode("qr-reader");
+      qrScannerInstance.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        (decodedText) => {
+          verifyCouponCode(decodedText);
+          toggleQrCamera();
+        },
+        () => {}
+      ).catch(() => alert('No se pudo acceder a la cámara.'));
+    } else {
+      if (qrScannerInstance) qrScannerInstance.stop().catch(() => {});
+      container.style.display = 'none';
+      btn.innerHTML = '<i class="fa-solid fa-camera"></i> Iniciar Cámara para Escanear';
+    }
+  }
+
+  // MODAL QR CLIENTE
+  function openQrModal(code) {
+    const modal = document.getElementById('qr-modal');
+    const qrDiv = document.getElementById('qrcode-display');
+    qrDiv.innerHTML = '';
+
+    new QRCode(qrDiv, {
+      text: code,
+      width: 190,
+      height: 190,
+      colorDark: "#3D2322",
+      colorLight: "#FFFFFF",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+
+    document.getElementById('modal-coupon-code').innerText = code;
+    modal.style.display = 'flex';
+  }
+
+  function closeQrModal() {
+    document.getElementById('qr-modal').style.display = 'none';
+  }
+
+  function copyModalCode() {
+    const code = document.getElementById('modal-coupon-code').innerText;
+    navigator.clipboard.writeText(code);
+    alert('Código copiado: ' + code);
+  }
+
+  async function exportClientsCSV() {
+    const { data: clientes } = await sb.from('clientes').select('*');
+    if (!clientes || clientes.length === 0) return alert('No hay clientes registrados aún.');
+
+    let csv = "Nombre,Telefono,Correo,Cumpleanos,FechaRegistro\n";
+    clientes.forEach(c => {
+      csv += `"${c.nombre}","${c.telefono}","${c.correo || ''}","${c.cumpleanos}","${c.created_at}"\n`;
+    });
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Clientes_Rosa_Cafe_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+  }
+</script>
+</body>
+</html>
 
